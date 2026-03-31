@@ -9,3 +9,23 @@ ratatui = "0.29"
 crossterm = "0.28"
 libc = "0.2"
 anyhow = "1"
+
+# --- Packaging metadata ---
+
+[package.metadata.deb]
+maintainer = "Your Name <your@email.com>"
+section = "utils"
+priority = "optional"
+assets = [
+    ["target/release/processctrl", "usr/bin/", "755"],
+]
+extended-description = "A TUI tool for Linux process and resource control."
+
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/processctrl", dest = "/usr/bin/processctrl", mode = "0755" },
+]
+
+[package.metadata.generate-rpm.requires]
+# Add runtime dependencies here if needed, e.g.:
+# glibc = ">= 2.17"
