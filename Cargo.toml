@@ -13,7 +13,7 @@ anyhow = "1"
 # --- Packaging metadata ---
 
 [package.metadata.deb]
-maintainer = "Your Name <your@email.com>"
+maintainer = "Darjeeling_Teabag <mick@aivarc.com>"
 section = "utils"
 priority = "optional"
 assets = [
