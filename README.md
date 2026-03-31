@@ -1,61 +1,52 @@
-<p align="center">
-  <h1 align="center">ProcessCTRL</h1>
-  <p align="center">
-    <strong>A modern, terminal-based Linux process manager and resource controller</strong>
-  </p>
-  <p align="center">
-    <a href="#features">Features</a> •
-    <a href="#installation">Installation</a> •
-    <a href="#usage">Usage</a> •
-    <a href="#keybindings">Keybindings</a> •
-    <a href="#architecture">Architecture</a> •
-    <a href="#license">License</a>
-  </p>
-</p>
+# ProcessCTRL
 
----
+ProcessCTRL is a Linux terminal UI for monitoring processes and applying a focused set of resource-control operations from the shell.
 
-**ProcessCTRL** is a high-performance TUI (Terminal User Interface) application written in Rust for real-time Linux process monitoring and resource control. It provides an intuitive dashboard with live CPU, memory, disk I/O, and GPU metrics, along with powerful per-process resource management capabilities including CPU priority tuning, I/O scheduling, cgroup memory limits, and signal dispatch.
+It combines a live system dashboard, a process list, a per-process detail view, signal management, priority controls, and cgroup-based memory limits in a single TUI application.
 
-Built with [Ratatui](https://ratatui.rs/) and a Catppuccin-inspired color theme, ProcessCTRL delivers a visually polished experience directly in your terminal.
+## Highlights
 
-## Features
+- Live CPU, memory, disk I/O, and GPU overview
+- Process table with PID, name, CPU, memory, I/O, user, nice, and I/O priority
+- Per-process detail screen with short history charts
+- Signal sending for `SIGTERM`, `SIGKILL`, `SIGSTOP`, `SIGCONT`, `SIGHUP`, and `SIGINT`
+- Nice and ionice adjustment
+- cgroup memory limit control for `memory.high` and `memory.max`
+- Frozen processes pinned to the top of the list
 
-### Real-Time System Dashboard
-- **CPU Usage** — Global and per-core utilization with color-coded gauge
-- **Memory Usage** — Used/total with percentage, live gauge visualization
-- **Disk I/O** — Aggregate read/write throughput rates
-- **GPU Monitoring** — NVIDIA GPU utilization, temperature, and per-process VRAM usage (via `nvidia-smi`)
+## Platform Support
 
-### Process Management
-- **Interactive Process Table** — Sortable by CPU, memory, I/O read, I/O write, PID, or name
-- **Process Search** — Real-time fuzzy filtering by process name
-- **Signal Dispatch** — Send `SIGTERM`, `SIGKILL`, `SIGSTOP`, `SIGCONT`, `SIGHUP`, `SIGINT` via popup selector
-- **Process Freeze** — One-click `SIGSTOP` with frozen process pinning to list top
+- Linux only
+- NVIDIA GPU monitoring when `nvidia-smi` is available
+- cgroup v2 and cgroup v1 memory-controller support
 
-### Per-Process Resource Control (Detail View)
-- **CPU Priority (nice)** — Adjust nice value from -20 to 19
-- **I/O Scheduling Class** — Set ionice class: Realtime, Best-Effort, Idle (with priority level 0–7)
-- **cgroup Memory Limits** — Configure `memory.high` and `memory.max` soft/hard limits via cgroup v2/v1
-- **Live Sparkline Charts** — Per-process CPU, memory, I/O read/write, and GPU history graphs
+There is no macOS or Windows support.
 
-### Design
-- **Catppuccin-Inspired Theme** — Carefully chosen accent colors for readability and aesthetics
-- **Zero Dependencies on External Tools** — Reads directly from `/proc`, `/sys/fs/cgroup`, and `libc` syscalls
-- **Lightweight** — Minimal resource footprint; single static binary
+## Install
 
-## Screenshots
+### From GitHub Releases
 
-> *Coming soon — run `processctrl` in a modern terminal emulator for the full experience.*
+Download the artifact that matches your distro and architecture from Releases.
 
-## Requirements
+Available release formats:
 
-- **Operating System:** Linux (kernel 4.x+)
-- **Rust Toolchain:** 1.70+ (2021 edition)
-- **Optional:** NVIDIA GPU drivers + `nvidia-smi` for GPU monitoring
-- **Permissions:** Root or `CAP_SYS_NICE` / `CAP_SYS_RESOURCE` for priority and cgroup operations
+- `.deb` for Debian and Ubuntu style systems
+- `.rpm` for Fedora, RHEL, Rocky, AlmaLinux, openSUSE style systems
+- `.tar.gz` for manual installation
 
-## Installation
+Examples:
+
+```bash
+# Debian/Ubuntu
+sudo apt install ./processctrl_<version>_<arch>.deb
+
+# Fedora/RHEL family
+sudo dnf install ./processctrl-<version>-1.<arch>.rpm
+
+# Manual installation from tarball
+tar -xzf processctrl-<version>-linux-<arch>.tar.gz
+sudo install -m 755 processctrl /usr/local/bin/processctrl
+```
 
 ### From Source
 
@@ -65,148 +56,163 @@ cd ProcessCTRL
 cargo build --release
 ```
 
-The binary will be located at `target/release/processctrl`.
-
-### Run Directly
+Binary output:
 
 ```bash
-cargo run --release
+target/release/processctrl
 ```
 
-### Install System-Wide
+## Run
 
 ```bash
-sudo cp target/release/processctrl /usr/local/bin/
-```
-
-## Usage
-
-```bash
-# Run with default settings (requires terminal with 256-color support)
 processctrl
+```
 
-# Run with elevated privileges for full resource control
+For full control features, run with privileges that can modify process priority and cgroup settings:
+
+```bash
 sudo processctrl
 ```
 
-ProcessCTRL launches into the **List View** showing all system processes with a dashboard of global resource metrics at the top.
+## Permissions
+
+ProcessCTRL can run as a regular user, but control operations depend on kernel permissions and process ownership.
+
+| Capability | Typical requirement |
+|---|---|
+| View process list and global stats | Regular user |
+| Read some per-process I/O details | May be limited by ownership or kernel policy |
+| Signal your own processes | Regular user |
+| Signal other users' processes | Elevated privileges |
+| Change nice / ionice | Usually root or matching capabilities |
+| Change cgroup memory limits | Usually root |
+
+Notes:
+
+- If cgroup support is unavailable for the selected process, memory-limit writes will fail.
+- If `nvidia-smi` is missing or no NVIDIA GPU is present, the GPU panel stays empty and the app keeps working.
+
+## Usage Model
+
+### List View
+
+The main screen shows:
+
+- Global CPU, memory, disk I/O, and GPU panels
+- A live process table
+- Footer hints for the current mode
+
+The process table currently exposes keyboard sorting for:
+
+- CPU
+- Memory
+- Read I/O rate
+- PID
+
+### Detail View
+
+Press Enter on a selected process to open the detail screen. It includes:
+
+- User, state, CPU, memory, I/O, and GPU summary for the selected process
+- CPU, memory, I/O, and GPU history charts
+- Editable fields for nice, ionice, `memory.high`, and `memory.max`
+- Action rows for freeze/resume and terminate
+
+Resource-control changes are staged and applied with Enter. Action rows execute immediately.
 
 ## Keybindings
 
-### List View (Main Screen)
+### List View
 
 | Key | Action |
 |---|---|
-| `↑` / `k` | Move selection up |
-| `↓` / `j` | Move selection down |
-| `PgUp` / `PgDn` | Page up / down |
-| `Home` / `End` | Jump to first / last process |
-| `Enter` | Open process detail view |
-| `/` | Enter search mode |
-| `1` | Sort by CPU usage |
-| `2` | Sort by memory usage |
-| `3` | Sort by I/O read rate |
+| `Up` / `k` | Move selection up |
+| `Down` / `j` | Move selection down |
+| `PageUp` / `PageDown` | Move by page |
+| `Home` / `End` | Jump to first or last row |
+| `Enter` | Open detail view |
+| `/` | Filter by process name |
+| `1` | Sort by CPU |
+| `2` | Sort by memory |
+| `3` | Sort by read I/O rate |
 | `4` | Sort by PID |
-| `K` | Open signal dispatch popup |
-| `r` | Force refresh |
+| `K` | Open signal picker |
 | `q` / `Esc` | Quit |
-| `Ctrl+C` | Force quit (any mode) |
+| `Ctrl+C` | Force quit |
 
 ### Detail View
 
 | Key | Action |
 |---|---|
-| `↑` / `↓` | Navigate control fields |
-| `←` / `→` | Adjust selected value |
-| `Enter` | Apply pending changes / Execute action |
-| `K` | Send signal to process |
+| `Up` / `Down` | Move between fields |
+| `Left` / `Right` | Adjust selected field |
+| `Enter` | Apply pending changes or run selected action |
+| `K` | Open signal picker |
 | `q` / `Esc` | Return to list view |
 
 ### Search Mode
 
 | Key | Action |
 |---|---|
-| *Type* | Filter processes by name |
-| `Enter` | Apply filter and return to list |
+| Type text | Update the process-name filter |
+| `Backspace` | Delete one character |
+| `Enter` | Keep filter and return |
 | `Esc` | Cancel search |
 
-### Signal Popup
+### Signal Picker
 
 | Key | Action |
 |---|---|
-| `↑` / `↓` | Select signal |
+| `Up` / `Down` | Select signal |
 | `Enter` | Send selected signal |
 | `q` / `Esc` | Cancel |
 
-## Architecture
+## Data Sources
 
-```
-processctrl/
-├── src/
-│   ├── main.rs              # Entry point, terminal setup, event loop
-│   ├── app/
-│   │   ├── state.rs          # Application state (App struct, modes, sort keys)
-│   │   ├── actions.rs         # State mutations (enter/exit modes, apply changes)
-│   │   └── event.rs           # Keyboard event handling and dispatch
-│   ├── model/
-│   │   └── process.rs         # ProcessInfo data model, IoClass enum
-│   ├── sys/
-│   │   ├── cpu.rs             # /proc/stat CPU statistics reader
-│   │   ├── memory.rs          # /proc/meminfo memory statistics reader
-│   │   ├── io.rs              # /proc/diskstats I/O throughput calculator
-│   │   ├── process.rs         # /proc/<pid>/ process scanner
-│   │   ├── priority.rs        # nice(2), ioprio_set(2), kill(2) syscall wrappers
-│   │   ├── cgroup.rs          # cgroup v1/v2 memory limit controller
-│   │   └── gpu/
-│   │       ├── mod.rs          # GPU provider factory
-│   │       ├── model.rs        # GPU data models
-│   │       ├── nvidia.rs       # NVIDIA GPU provider (nvidia-smi)
-│   │       └── provider.rs     # GPU provider trait
-│   ├── ui/
-│   │   ├── mod.rs             # Top-level draw dispatcher
-│   │   ├── theme.rs           # Catppuccin-inspired color palette
-│   │   ├── layout.rs          # Responsive layout constraints
-│   │   ├── dashboard.rs       # CPU/MEM/IO/GPU gauge widgets
-│   │   ├── process_table.rs   # Sortable process list table
-│   │   ├── detail.rs          # Per-process detail & control panel
-│   │   ├── gpu.rs             # GPU dashboard widget
-│   │   └── footer.rs          # Context-sensitive help bar
-│   └── utils/
-│       └── format.rs          # Human-readable byte/rate formatters
-└── Cargo.toml
+ProcessCTRL reads runtime data directly from Linux interfaces:
+
+- `/proc/stat` for CPU usage
+- `/proc/meminfo` for memory usage
+- `/proc/diskstats` for disk throughput
+- `/proc/<pid>/...` for per-process state, memory, and I/O data
+- `/sys/fs/cgroup` for cgroup memory control
+- `nvidia-smi` for NVIDIA GPU metrics
+
+## Project Layout
+
+```text
+src/
+├── app/      # State, actions, and input handling
+├── model/    # Shared process and GPU data structures
+├── sys/      # Linux data collection and control operations
+├── ui/       # Ratatui rendering code
+└── utils/    # Formatting helpers
 ```
 
-### Key Design Decisions
+## Release Workflow
 
-- **Direct `/proc` and `/sys` Access** — No dependency on external monitoring tools; all system data is read from the Linux virtual filesystem for maximum performance and minimal overhead.
-- **cgroup v1/v2 Dual Support** — Automatic detection and seamless fallback for memory limit management across different kernel configurations.
-- **Trait-Based GPU Abstraction** — The `GpuProvider` trait enables pluggable GPU backends; currently ships with NVIDIA support via `nvidia-smi`, with a no-op fallback for systems without discrete GPUs.
-- **Deferred Apply Pattern** — In the detail view, resource adjustments (nice, ionice, cgroup limits) are staged as pending changes and applied atomically on `Enter`, preventing accidental modifications.
-- **1-Second Tick Cycle** — Process data refreshes every second with delta-based CPU and I/O rate calculations for accurate real-time metrics.
+This repository includes a GitHub Actions workflow that can build and publish Linux release artifacts to GitHub Releases when a version tag is pushed.
 
-## Dependencies
+Current target triples:
 
-| Crate | Purpose |
-|---|---|
-| [ratatui](https://crates.io/crates/ratatui) `0.29` | Terminal UI framework |
-| [crossterm](https://crates.io/crates/crossterm) `0.28` | Cross-platform terminal manipulation |
-| [libc](https://crates.io/crates/libc) `0.2` | POSIX syscall bindings (nice, ioprio, kill) |
-| [anyhow](https://crates.io/crates/anyhow) `1` | Ergonomic error handling |
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `armv7-unknown-linux-gnueabihf`
 
-## Contributing
+## Limitations
 
-Contributions are welcome! Please open an issue or submit a pull request on [GitHub](https://github.com/RFalcon-Mick/ProcessCTRL).
+- Linux only
+- NVIDIA-only GPU monitoring
+- UI shortcuts currently expose only part of the internal sorting options
+- Control operations depend on system permissions and kernel support
 
-## Authors
+## Development
 
-**Darjeeling_Teabag** — [AIVARC STUDIO](https://github.com/RFalcon-Mick)
+```bash
+cargo build
+cargo run
+```
 
 ## License
 
-This project is open source. See the repository for license details.
-
----
-
-<p align="center">
-  <sub>Built with 🦀 Rust and ❤️ by AIVARC STUDIO</sub>
-</p>
+Apache-2.0. See LICENSE for details.
